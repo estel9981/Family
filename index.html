@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merry Christmas - Our Family Tree</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: #000; font-family: 'Georgia', serif; }
+
+        /* 1. 开屏眨眼与拉近动画 */
+        #intro-screen {
+            position: fixed; inset: 0; z-index: 1000; background: #000;
+            display: flex; justify-content: center; align-items: center;
+            transition: opacity 2s ease-in-out;
+        }
+        .eyelid {
+            position: absolute; left: 0; width: 100%; height: 50%; background: #000; z-index: 1002;
+            transition: transform 2.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .eyelid.top { top: 0; }
+        .eyelid.bottom { bottom: 0; }
+        .eye-open .eyelid.top { transform: translateY(-100%); }
+        .eye-open .eyelid.bottom { transform: translateY(100%); }
+
+        .silhouette-container {
+            width: 100%; height: 100%; display: flex; justify-content: center; align-items: flex-end;
+            background: radial-gradient(circle at center, #1a2a3a 0%, #000000 75%);
+            transform: scale(0.7); transition: transform 4.5s ease-out;
+        }
+        .zoom-in .silhouette-container { transform: scale(1.25); }
+        .tree-shadow { width: 320px; height: 480px; filter: blur(4px); opacity: 0.85; }
+
+        /* 2. 梵高背景图 */
+        #main-scene {
+            position: relative; width: 100%; height: 100%;
+            background: url('bg.jpg') no-repeat center center/cover;
+            opacity: 0; transition: opacity 2.5s ease-in;
+            display: flex; justify-content: center; align-items: center;
+        }
+        #main-scene::after {
+            content: ''; position: absolute; inset: 0;
+            background: rgba(255, 255, 255, 0.15); pointer-events: none;
+        }
+
+        /* 飘落花瓣画布 */
+        #petal-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+        /* 3. 中央杏花树与地面花瓣 */
+        .center-tree-wrapper {
+            position: relative; width: 90vw; max-width: 700px; height: 85vh;
+            display: flex; justify-content: center; align-items: flex-end; z-index: 5;
+        }
+        .main-tree-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3)); }
+
+        /* 咖色边框照片 */
+        .photo-frame {
+            position: absolute; width: 72px; height: 88px;
+            background: #fdfbf7; padding: 5px 5px 14px 5px;
+            border: 4px solid #5c3a21; /* 复古咖色边框 */
+            box-shadow: 0 6px 15px rgba(42, 24, 12, 0.5);
+            border-radius: 3px; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-origin: top center;
+            animation: sway 4s ease-in-out infinite alternate;
+            z-index: 8;
+        }
+        .photo-frame::before {
+            content: ''; position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+            width: 2px; height: 12px; background: #5c3a21;
+        }
+        .photo-frame:hover { transform: scale(1.25) rotate(0deg) !important; z-index: 20; }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        @keyframes sway {
+            0% { transform: rotate(-4deg); }
+            100% { transform: rotate(4deg); }
+        }
+
+        /* 照片放大弹窗 */
+        #lightbox {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); z-index: 2000;
+            display: none; justify-content: center; align-items: center; flex-direction: column;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        #lightbox.active { display: flex; opacity: 1; }
+        #lightbox img {
+            max-width: 85vw; max-height: 75vh;
+            border: 10px solid #5c3a21; background: #fff; padding: 8px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8); border-radius: 4px;
+        }
+        #lightbox p { color: #f3e5d8; margin-top: 15px; font-size: 16px; letter-spacing: 2px; }
+
+        /* 4. 花瓣形唱片播放器 */
+        #music-player {
+            position: fixed; top: 25px; right: 25px; width: 58px; height: 58px;
+            z-index: 50; display: flex; justify-content: center; align-items: center;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+        }
+        .vinyl-blossom {
+            width: 100%; height: 100%; animation: spin 8s linear infinite;
+            animation-play-state: paused;
+        }
+        .vinyl-blossom.playing { animation-play-state: running; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* 5. 白色杏花自定义鼠标/触摸指针 */
+        #blossom-cursor {
+            position: fixed; width: 28px; height: 28px; pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%); transition: transform 0.08s ease-out;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+        }
+        @media (max-width: 768px) {
+            .photo-frame { width: 56px; height: 70px; border-width: 3px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 开屏动画层 -->
+    <div id="intro-screen">
+        <div class="eyelid top"></div>
+        <div class="eyelid bottom"></div>
+        <div class="silhouette-container">
+            <!-- 树影 SVG -->
+            <svg class="tree-shadow" viewBox="0 0 200 300">
+                <path d="M95,300 Q100,200 85,150 Q60,110 30,90 M85,150 Q110,100 150,70 M98,210 Q130,170 170,150 M92,180 Q50,150 20,140 M105,120 Q95,70 100,30" stroke="#05080a" stroke-width="12" fill="none" stroke-linecap="round"/>
+                <circle cx="100" cy="110" r="75" fill="#05080a" opacity="0.9"/>
+                <circle cx="55" cy="130" r="50" fill="#05080a" opacity="0.9"/>
+                <circle cx="145" cy="120" r="55" fill="#05080a" opacity="0.9"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- 2. 主场景 -->
+    <div id="main-scene">
+        <canvas id="petal-canvas"></canvas>
+
+        <!-- 4. 花瓣唱片播放器 -->
+        <div id="music-player" title="点击播放/暂停音乐">
+            <svg id="vinyl-icon" class="vinyl-blossom" viewBox="0 0 100 100">
+                <!-- 五瓣杏花轮廓 -->
+                <g fill="#fff8f6" stroke="#e8b4b8" stroke-width="2">
+                    <circle cx="50" cy="22" r="20"/>
+                    <circle cx="76" cy="41" r="20"/>
+                    <circle cx="66" cy="72" r="20"/>
+                    <circle cx="34" cy="72" r="20"/>
+                    <circle cx="24" cy="41" r="20"/>
+                </g>
+                <!-- 唱片黑胶纹理与花蕊 -->
+                <circle cx="50" cy="50" r="22" fill="#2b211e"/>
+                <circle cx="50" cy="50" r="16" fill="none" stroke="#4a3b36" stroke-width="1"/>
+                <circle cx="50" cy="50" r="7" fill="#d9777f"/>
+                <circle cx="50" cy="50" r="2.5" fill="#fff"/>
+            </svg>
+        </div>
+
+        <!-- 3. 杏花树与家庭照片 -->
+        <div class="center-tree-wrapper" id="tree-container">
+            <svg class="main-tree-svg" viewBox="0 0 600 600">
+                <!-- 地面草地与散落花瓣 -->
+                <ellipse cx="300" cy="575" rx="220" ry="22" fill="rgba(74, 53, 37, 0.35)"/>
+                <g fill="#ffffff" opacity="0.85">
+                    <ellipse cx="180" cy="570" rx="6" ry="3" transform="rotate(20 180 570)"/>
+                    <ellipse cx="230" cy="582" rx="7" ry="4" transform="rotate(-15 230 582)"/>
+                    <ellipse cx="350" cy="578" rx="6" ry="3" transform="rotate(40 350 578)"/>
+                    <ellipse cx="410" cy="568" rx="8" ry="4" transform="rotate(-25 410 568)"/>
+                    <ellipse cx="280" cy="585" rx="5" ry="3"/>
+                    <ellipse cx="320" cy="565" rx="6" ry="3" transform="rotate(10 320 565)"/>
+                </g>
+                <!-- 树干与树枝 -->
+                <path d="M285,575 Q295,430 275,330 Q230,240 120,190 M275,330 Q330,220 460,160 M290,410 Q380,330 490,290 M280,380 Q180,310 90,270 M310,270 Q290,160 300,80 M220,250 Q200,150 170,110 M380,220 Q410,130 430,100"
+                      stroke="#4a3222" stroke-width="18" fill="none" stroke-linecap="round"/>
+                <path d="M275,330 Q230,240 120,190 M275,330 Q330,220 460,160 M290,410 Q380,330 490,290 M280,380 Q180,310 90,270"
+                      stroke="#5e412d" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <!-- 树冠花簇容器 (由JS自动生成满树杏花) -->
+                <g id="blossom-clusters"></g>
+            </svg>
+
+            <!-- 7张家人照片 (可自行增减，修改 src 即可) -->
+            <div class="photo-frame" style="top: 18%; left: 26%; animation-delay: 0s;" onclick="openPhoto('1.jpg')"><img src="1.jpg" alt="Family 1"></div>
+            <div class="photo-frame" style="top: 14%; left: 54%; animation-delay: 0.5s;" onclick="openPhoto('2.jpg')"><img src="2.jpg" alt="Family 2"></div>
+            <div class="photo-frame" style="top: 32%; left: 14%; animation-delay: 1s;" onclick="openPhoto('3.jpg')"><img src="3.jpg" alt="Family 3"></div>
+            <div class="photo-frame" style="top: 30%; left: 41%; animation-delay: 1.5s;" onclick="openPhoto('4.jpg')"><img src="4.jpg" alt="Family 4"></div>
+            <div class="photo-frame" style="top: 28%; left: 68%; animation-delay: 0.8s;" onclick="openPhoto('5.jpg')"><img src="5.jpg" alt="Family 5"></div>
+            <div class="photo-frame" style="top: 46%; left: 25%; animation-delay: 1.2s;" onclick="openPhoto('6.jpg')"><img src="6.jpg" alt="Family 6"></div>
+            <div class="photo-frame" style="top: 45%; left: 58%; animation-delay: 0.3s;" onclick="openPhoto('7.jpg')"><img src="7.jpg" alt="Family 7"></div>
+        </div>
+    </div>
+
+    <!-- 照片放大查看弹窗 -->
+    <div id="lightbox" onclick="closePhoto()">
+        <img id="lightbox-img" src="" alt="Enlarged Photo">
+        <p>Merry Christmas & Warmest Wishes</p>
+    </div>
+
+    <!-- 5. 白色杏花鼠标指针 -->
+    <svg id="blossom-cursor" viewBox="0 0 100 100">
+        <g fill="#ffffff" stroke="#f2c6c9" stroke-width="3">
+            <circle cx="50" cy="22" r="20"/>
+            <circle cx="76" cy="41" r="20"/>
+            <circle cx="66" cy="72" r="20"/>
+            <circle cx="34" cy="72" r="20"/>
+            <circle cx="24" cy="41" r="20"/>
+        </g>
+        <circle cx="50" cy="50" r="9" fill="#e67e85"/>
+        <circle cx="50" cy="50" r="4" fill="#fce4a6"/>
+    </svg>
+
+    <!-- 背景音乐 -->
+    <audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+
+    <script>
+        const audio = document.getElementById('bgm');
+        const vinylIcon = document.getElementById('vinyl-icon');
+        const musicPlayer = document.getElementById('music-player');
+        let isPlaying = false;
+
+        // 音乐播放控制
+        function toggleMusic(forcePlay = false) {
+            if (forcePlay && isPlaying) return;
+            if (isPlaying && !forcePlay) {
+                audio.pause();
+                vinylIcon.classList.remove('playing');
+                isPlaying = false;
+            } else {
+                audio.play().then(() => {
+                    vinylIcon.classList.add('playing');
+                    isPlaying = true;
+                }).catch(() => {
+                    // 浏览器拦截自动播放时，等待用户首次点击屏幕任意处触发
+                });
+            }
+        }
+        musicPlayer.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMusic(false);
+        });
+
+        // 开屏动画时间轴
+        window.addEventListener('load', () => {
+            const intro = document.getElementById('intro-screen');
+            const mainScene = document.getElementById('main-scene');
+            toggleMusic(true);
+
+            // 1. 眨眼睁开一条缝 -> 完全睁开 + 镜头拉近
+            setTimeout(() => { intro.classList.add('eye-open', 'zoom-in'); }, 400);
+
+            // 2. 过渡到梵高杏花背景
+            setTimeout(() => {
+                intro.style.opacity = '0';
+                mainScene.style.opacity = '1';
+            }, 3800);
+
+            setTimeout(() => { intro.style.display = 'none'; }, 5800);
+        });
+
+        // 解决现代浏览器禁止无交互自动播放音频的限制：用户只要轻触屏幕即刻响起
+        document.body.addEventListener('click', () => { if (!isPlaying) toggleMusic(true); }, { once: true });
+        document.body.addEventListener('touchstart', () => { if (!isPlaying) toggleMusic(true); }, { once: true });
+
+        // 自动在树冠上生成盛开的杏花
+        const clusters = document.getElementById('blossom-clusters');
+        const flowerCoords = [
+            [120,190],[150,150],[180,110],[230,130],[280,90],[320,110],[380,100],[430,110],[470,160],
+            [100,260],[160,230],[210,190],[270,180],[340,170],[400,190],[480,230],[490,290],
+            [140,310],[220,280],[300,250],[370,270],[430,310],[190,350],[390,350],[290,140]
+        ];
+        flowerCoords.forEach(([cx, cy]) => {
+            for(let i=0; i<4; i++) {
+                const ox = cx + (Math.random() - 0.5) * 65;
+                const oy = cy + (Math.random() - 0.5) * 55;
+                const scale = 0.25 + Math.random() * 0.22;
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${ox},${oy}) scale(${scale})`);
+                g.innerHTML = `
+                    <g fill="#fff" stroke="#f5d0d3" stroke-width="2">
+                        <circle cx="0" cy="-22" r="18"/><circle cx="21" cy="-7" r="18"/>
+                        <circle cx="13" cy="18" r="18"/><circle cx="-13" cy="18" r="18"/><circle cx="-21" cy="-7" r="18"/>
+                    </g>
+                    <circle cx="0" cy="0" r="7" fill="#d9777f"/>`;
+                clusters.appendChild(g);
+            }
+        });
+
+        // 照片放大与关闭
+        function openPhoto(src) {
+            event.stopPropagation();
+            const lb = document.getElementById('lightbox');
+            document.getElementById('lightbox-img').src = src;
+            lb.classList.add('active');
+        }
+        function closePhoto() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+
+        // 5. 白色杏花鼠标/触摸跟随
+        const cursor = document.getElementById('blossom-cursor');
+        function moveCursor(x, y) {
+            cursor.style.left = x + 'px';
+            cursor.style.top = y + 'px';
+        }
+        window.addEventListener('mousemove', e => moveCursor(e.clientX, e.clientY));
+        window.addEventListener('touchmove', e => {
+            if (e.touches.length > 0) moveCursor(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        // 2. 杏花缓缓飘落特效
+        const canvas = document.getElementById('petal-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+
+        const petals = Array.from({ length: 35 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 4 + Math.random() * 5,
+            speedY: 0.6 + Math.random() * 1.2,
+            speedX: -0.5 + Math.random() * 1,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.03
+        }));
+
+        function drawPetals() {
+            ctx.clearRect(0, 0, width, height);
+            petals.forEach(p => {
+                p.y += p.speedY;
+                p.x += p.speedX + Math.sin(p.angle) * 0.5;
+                p.angle += p.spin;
+                if (p.y > height) { p.y = -10; p.x = Math.random() * width; }
+                if (p.x > width) p.x = 0;
+                if (p.x < 0) p.x = width;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 250, 250, 0.85)';
+                ctx.fill();
+                ctx.restore();
+            });
+            requestAnimationFrame(drawPetals);
+        }
+        drawPetals();
+    </script>
+</body>
+</html>
